@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="pt-BR">
+<head th:replace="~{fragments/layout :: head('Livros')}"></head>
+<body>
+
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main class="container mt-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h2 fw-bold" style="color: var(--gp-primary)">Meus Livros</h1>
+        <a th:href="@{/livros/novo}" class="btn btn-primary" sec:authorize="hasRole('BIBLIOTECARIO')">Novo Livro</a>
+    </div>
+
+    <div th:if="${mensagem}" class="alert alert-success alert-dismissible fade show rounded-pill" role="alert" style="background-color: #f3d8f8; border-color: var(--gp-accent); color: var(--gp-text)">
+        <span th:text="${mensagem}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <div th:if="${erro}" class="alert alert-danger alert-dismissible fade show rounded-pill" role="alert">
+        <span th:text="${erro}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <!-- Filtro manual (opcional pois o DataTables busca, mas mantido por compatibilidade) -->
+    <div class="mb-4 d-flex gap-2 align-items-center bg-white p-3 rounded-pill shadow-sm w-auto d-inline-flex">
+        <span class="text-muted fw-bold ms-2 me-2">Filtrar:</span>
+        <a th:href="@{/livros}" class="btn btn-sm rounded-pill"
+           th:classappend="${disponivel == null} ? 'btn-primary' : 'btn-outline-primary'">Todos</a>
+        <a th:href="@{/livros(disponivel=true)}" class="btn btn-sm rounded-pill"
+           th:classappend="${disponivel == true} ? 'btn-primary' : 'btn-outline-primary'">Disponíveis</a>
+        <a th:href="@{/livros(disponivel=false)}" class="btn btn-sm rounded-pill"
+           th:classappend="${disponivel == false} ? 'btn-primary' : 'btn-outline-primary'">Emprestados</a>
+    </div>
+
+    <div th:if="${livros.empty}" class="text-center p-5 bg-white rounded-4 shadow-sm">
+        <h4 class="text-muted">Nenhum livrinho por aqui ainda...</h4>
+    </div>
+
+    <div th:unless="${livros.empty}" class="bg-white p-4 rounded-4 shadow-sm">
+        <table id="tabelaLivros" class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Título</th>
+                    <th>Gênero</th>
+                    <th>Ano</th>
+                    <th>Disponível</th>
+                    <th>Autor</th>
+                    <th>Ações</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="livro : ${livros}">
+                    <td th:text="${livro.id}"></td>
+                    <td>
+                        <a th:href="@{/livros/{id}(id=${livro.id})}" th:text="${livro.titulo}"
+                           class="text-decoration-none fw-bold" style="color: var(--gp-accent)"></a>
+                    </td>
+                    <td th:text="${livro.genero}"></td>
+                    <td th:text="${livro.anoPublicacao}"></td>
+                    <td>
+                        <span th:if="${livro.disponivel}" class="badge bg-success shadow-sm">Sim</span>
+                        <span th:unless="${livro.disponivel}" class="badge bg-secondary shadow-sm">Não</span>
+                    </td>
+                    <td th:text="${livro.nomeAutor}"></td>
+                    <td>
+                        <a th:href="@{/livros/{id}(id=${livro.id})}"
+                           class="btn btn-sm rounded-pill btn-outline-info me-1 fw-bold">Ver</a>
+                        <span sec:authorize="hasRole('BIBLIOTECARIO')">
+                            <a th:href="@{/livros/{id}/editar(id=${livro.id})}"
+                               class="btn btn-sm rounded-pill btn-outline-secondary me-1 fw-bold">Editar</a>
+                            <form th:action="@{/livros/{id}/excluir(id=${livro.id})}"
+                                  method="post" class="d-inline">
+                                <button type="submit" class="btn btn-sm rounded-pill btn-outline-danger fw-bold"
+                                        th:data-titulo="${livro.titulo}"
+                                        onclick="return confirm('Apagar o livro ' + this.dataset.titulo + ' para sempre?')">
+                                    Excluir
+                                </button>
+                            </form>
+                        </span>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+
+<!-- Script para inicializar o DataTables após o carregamento da página e dos scripts globais -->
+<script th:inline="none">
+    $(document).ready(function() {
+        $('#tabelaLivros').DataTable({
+            language: {
+                url: '//cdn.datatables.net/plug-ins/1.13.7/i18n/pt-BR.json',
+            },
+            pageLength: 10,
+            order: [[ 0, "desc" ]],
+            columnDefs: [
+                { orderable: false, searchable: false, targets: -1 } // Desabilita ordenação e pesquisa na coluna de Ações
+            ]
+        });
+    });
+</script>
+</body>
+</html>
